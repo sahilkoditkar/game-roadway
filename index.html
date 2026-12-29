@@ -1,0 +1,89 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, user-scalable=no">
+<title>Roadway</title>
+<meta name="description" content="Draw the roads. Keep the city moving. A free browser game about traffic.">
+<meta name="theme-color" content="#0b6b4a">
+<link rel="icon" href="assets/icon.svg" type="image/svg+xml">
+<link rel="preload" href="assets/fonts/overpass.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="css/style.css">
+</head>
+<body data-screen="menu">
+<canvas id="view" aria-label="City map"></canvas>
+
+<div id="hud">
+  <header class="topbar">
+    <div class="group">
+      <button id="btnMenu" class="key" aria-label="Pause menu"></button>
+      <div class="stat" title="Pins collected"><span id="pinIcon"></span><b id="score">0</b></div>
+    </div>
+    <div class="group">
+      <div class="clock" title="Time until the next delivery of road supplies">
+        <svg viewBox="0 0 36 36" aria-hidden="true"><circle cx="18" cy="18" r="14"/><circle id="dial" cx="18" cy="18" r="14" pathLength="100"/></svg>
+        <div><b id="day">MON</b><span id="week">Week 1</span></div>
+      </div>
+      <div class="speeds" role="group" aria-label="Game speed">
+        <button data-speed="0" class="key" aria-label="Pause (Space)"></button>
+        <button data-speed="1" class="key" aria-label="Normal speed (1)"></button>
+        <button data-speed="2.5" class="key" aria-label="Fast (2)"></button>
+      </div>
+    </div>
+  </header>
+  <button id="btnFit" class="key" aria-label="Show the whole city" hidden></button>
+  <div id="tip" role="status" hidden></div>
+  <div id="toast" role="status" aria-live="polite"></div>
+  <nav id="tools" aria-label="Building tools"></nav>
+</div>
+
+<section id="menu" class="screen">
+  <div class="gantry">
+    <div class="sign title">
+      <h1>Roadway</h1>
+      <p>Draw the roads. Keep the city moving.</p>
+      <svg class="arrow" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2v17M4.5 12l7.5 7.5 7.5-7.5"/></svg>
+    </div>
+    <div class="exits" id="maps"></div>
+    <div class="switches" data-switches></div>
+  </div>
+</section>
+
+<section id="pause" class="screen dim">
+  <div class="sign blue card" role="dialog" aria-modal="true" aria-labelledby="pauseTitle">
+    <h2 id="pauseTitle">Rest area</h2>
+    <button id="btnResume" class="plate">Resume</button>
+    <button id="btnRestart" class="plate quiet">Restart city</button>
+    <button id="btnQuit" class="plate quiet">Choose another map</button>
+    <div class="switches" data-switches></div>
+    <dl class="keys">
+      <div><dt>Drag</dt><dd>Draw a road</dd></div>
+      <div><dt>Right-drag / E</dt><dd>Erase</dd></div>
+      <div><dt>M / R / T</dt><dd>Motorway, roundabout, signals</dd></div>
+      <div><dt>Space / 1 / 2</dt><dd>Pause, normal, fast</dd></div>
+      <div><dt>Wheel / pinch</dt><dd>Zoom</dd></div>
+    </dl>
+  </div>
+</section>
+
+<section id="weekend" class="screen dim">
+  <div class="card wide" role="dialog" aria-modal="true" aria-labelledby="weekTitle">
+    <div class="sign title small"><h2 id="weekTitle">Week 2</h2><p>Supplies have arrived. Pick one load.</p></div>
+    <div class="offers" id="offers"></div>
+  </div>
+</section>
+
+<section id="over" class="screen">
+  <div class="sign orange card" role="dialog" aria-modal="true" aria-labelledby="overTitle">
+    <h2 id="overTitle">Road closed</h2>
+    <p id="overWhy"></p>
+    <div class="result"><div><b id="overScore">0</b><span>pins collected</span></div><div><b id="overWeek">1</b><span>week reached</span></div><div><b id="overBest">0</b><span id="overBestLabel">best here</span></div></div>
+    <button id="btnAgain" class="plate dark">Try again</button>
+    <button id="btnOverMenu" class="plate dark quiet">Choose another map</button>
+  </div>
+</section>
+
+<noscript>Roadway needs JavaScript to run.</noscript>
+<script type="module" src="js/main.js"></script>
+</body>
+</html>
