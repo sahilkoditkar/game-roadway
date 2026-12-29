@@ -24,7 +24,8 @@ At the end of every week you choose one of two loads of supplies.
 | Draw a road | Drag | Drag |
 | Erase | Right-drag, or `E` | Eraser button |
 | Flyover, roundabout, signals | `F`, `R`, `T` | Toolbar |
-| Pause, normal, fast | `Space`, `1`, `2` | Top-right buttons |
+| Play / pause | `Space` | Top-right button |
+| Normal, fast | `1`, `2` | Fast-forward button, on or off |
 | Zoom | Wheel (middle-drag to pan) | Pinch |
 
 You can keep building while the game is paused. Best scores and settings are kept in your browser.
