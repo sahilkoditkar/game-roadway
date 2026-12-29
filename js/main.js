@@ -25,6 +25,7 @@ const sound = new Sound();
 let sim = null;
 let pilot = null; // plays the city behind the menu
 let speed = 1;
+const FAST = 2.5;
 let screen = 'menu';
 let lesson = null;
 let toastTimer = 0;
@@ -143,15 +144,19 @@ function show(name) {
   document.body.dataset.screen = name;
 }
 
+// Speed 0 is paused. The pace it had before is kept for when play resumes.
+let pace = 1;
 function setSpeed(value) {
   speed = value;
-  for (const b of document.querySelectorAll('[data-speed]')) b.setAttribute('aria-pressed', String(Number(b.dataset.speed) === value));
+  if (value) pace = value;
+  const play = $('btnPlay');
+  play.innerHTML = value ? ICONS.pause : ICONS.play;
+  play.setAttribute('aria-label', value ? 'Pause' : 'Play');
+  play.classList.toggle('waiting', !value);
+  $('btnFast').setAttribute('aria-pressed', String(pace === FAST));
 }
 
-let resumeSpeed = 1;
-function togglePause() {
-  if (speed) { resumeSpeed = speed; setSpeed(0); } else setSpeed(resumeSpeed);
-}
+const togglePause = () => setSpeed(speed ? 0 : pace);
 
 function openPause() {
   if (screen !== 'play' || sim.over) return;
@@ -277,7 +282,7 @@ function put(id, value, write) {
 function refreshHud() {
   put('score', sim.score, (v) => { $('score').textContent = v; });
   put('day', Math.floor(sim.time / DAY_LEN) % 7, (v) => { $('day').textContent = DAYS[v]; });
-  put('week', sim.week, (v) => { $('week').textContent = `Week ${v}`; });
+  put('week', speed ? `Week ${sim.week}` : 'Paused', (v) => { $('week').textContent = v; });
   put('dial', Math.round(((sim.time % WEEK_LEN) / WEEK_LEN) * 200) / 2, (v) => { $('dial').style.strokeDasharray = `${v} 100`; });
   put('fit', renderer.view.zoom > 1.01, (v) => { $('btnFit').hidden = !v; });
   for (const b of $('tools').children) {
@@ -359,11 +364,13 @@ function setInsets() {
 $('btnMenu').innerHTML = ICONS.menu;
 $('parcelIcon').innerHTML = ICONS.parcel;
 $('btnFit').innerHTML = ICONS.fit;
-document.querySelectorAll('[data-speed]').forEach((b, i) => {
-  b.innerHTML = [ICONS.pause, ICONS.play, ICONS.fast][i];
-  b.addEventListener('click', () => { const v = Number(b.dataset.speed); if (v) setSpeed(v); else togglePause(); });
-});
+$('btnFast').innerHTML = ICONS.fast;
+$('btnPlay').addEventListener('click', togglePause);
+// While paused, fast forward starts the clock again at full pace.
+$('btnFast').addEventListener('click', () => setSpeed(speed === FAST ? 1 : FAST));
 $('btnMenu').addEventListener('click', openPause);
+// Let go of a clicked button, or Space would press it again as well as pausing.
+$('hud').addEventListener('click', (e) => { if (e.detail) document.activeElement.blur(); });
 $('btnFit').addEventListener('click', () => { renderer.view = { zoom: 1, dx: 0, dy: 0 }; });
 $('btnResume').addEventListener('click', () => show('play'));
 $('btnRestart').addEventListener('click', () => start(sim.map.id));
@@ -385,7 +392,7 @@ window.addEventListener('keydown', (e) => {
   }
   if (screen !== 'play') return;
   if (key === ' ') { e.preventDefault(); if (!e.repeat) togglePause(); } else if (key === '1') setSpeed(1);
-  else if (key === '2') setSpeed(2.5);
+  else if (key === '2') setSpeed(FAST);
   else if (key in TOOL_KEYS && document.querySelector(`[data-item="${TOOL_KEYS[key]}"]`)) pickTool(TOOL_KEYS[key]);
 });
 

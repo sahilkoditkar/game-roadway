@@ -67,6 +67,7 @@ body[data-screen="play"] #hud #btnFit { pointer-events: auto; }
 .key svg { width: 21px; height: 21px; }
 .key:hover { background: var(--panel-2); }
 .key[aria-pressed="true"] { background: var(--paper); color: var(--ink); }
+.key.waiting { background: var(--yellow); color: var(--ink); }
 
 .stat { display: flex; align-items: center; gap: 7px; padding: 0 14px 0 8px; font-size: 24px; font-weight: 800; font-variant-numeric: tabular-nums; }
 .stat span { width: 22px; height: 22px; color: var(--yellow); }
@@ -76,7 +77,7 @@ body[data-screen="play"] #hud #btnFit { pointer-events: auto; }
 .clock svg { width: 32px; height: 32px; transform: rotate(-90deg); }
 .clock circle { fill: none; stroke: var(--panel-2); stroke-width: 5; }
 #dial { stroke: var(--yellow); stroke-dasharray: 0 100; }
-.clock div { display: grid; line-height: 1.05; }
+.clock div { display: grid; line-height: 1.05; min-width: 47px; }
 .clock b { font-weight: 800; font-size: 16px; }
 .clock span { font-size: 12.5px; color: var(--muted); font-weight: 600; white-space: nowrap; }
 .speeds { display: flex; gap: 2px; }
