@@ -48,6 +48,7 @@ export class Sound {
     this.last.set(name, now);
     if (name === 'build') this.note(7 + SCALE[Math.floor(Math.random() * 5)], { len: 0.09, gain: 0.16, type: 'triangle' });
     else if (name === 'erase') this.note(-3, { len: 0.12, gain: 0.18, type: 'triangle', slide: -7 });
+    else if (name === 'undo') [9, 2].forEach((n, i) => this.note(n, { at: i * 0.07, len: 0.14, gain: 0.18, type: 'triangle' }));
     else if (name === 'item') [0, 7, 12].forEach((n, i) => this.note(n, { at: i * 0.06, len: 0.3, gain: 0.2, type: 'triangle' }));
     else if (name === 'score') { const n = SCALE[arg % 6] + 12; this.note(n, { len: 0.35, gain: 0.15 }); this.note(n + 7, { at: 0.05, len: 0.3, gain: 0.08 }); }
     else if (name === 'parcel') this.note(SCALE[arg % 6], { len: 0.12, gain: 0.06 });

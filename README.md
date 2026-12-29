@@ -23,6 +23,7 @@ At the end of every week you choose one of two loads of supplies.
 | --- | --- | --- |
 | Draw a road | Drag | Drag |
 | Erase | Right-drag, or `E` | Eraser button |
+| Undo the last change | `Z` or `Ctrl`+`Z` | Undo button |
 | Flyover, roundabout, signals | `F`, `R`, `T` | Toolbar |
 | Play / pause | `Space` | Top-right button |
 | Normal, fast | `1`, `2` | Fast-forward button, on or off |

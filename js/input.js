@@ -17,8 +17,8 @@ export class Input {
 
     canvas.addEventListener('pointerdown', (e) => this.down(e));
     canvas.addEventListener('pointermove', (e) => this.move(e));
-    canvas.addEventListener('pointerup', (e) => this.up(e));
-    canvas.addEventListener('pointercancel', (e) => this.up(e, true));
+    canvas.addEventListener('pointerup', (e) => { this.up(e); this.drop(); });
+    canvas.addEventListener('pointercancel', (e) => { this.up(e, true); this.drop(); });
     canvas.addEventListener('pointerleave', () => { this.hover = null; });
     // Without this the browser reads a quick stroke as a scroll fling, and then
     // swallows the next tap on the toolbar to stop it.
@@ -37,14 +37,27 @@ export class Input {
 
   setTool(tool) {
     this.tool = tool;
-    this.stroke = null;
-    this.ghost = null;
+    this.drop();
     this.onTool(tool);
   }
 
-  cancel() {
+  // Lets go of the current stroke. What it did becomes the change undo reverts.
+  drop() {
     this.stroke = null;
     this.ghost = null;
+    this.getSim()?.endEdit();
+  }
+
+  undo() {
+    if (!this.canPlay()) return;
+    this.drop();
+    const { ok, missing } = this.getSim().undo();
+    if (!ok) this.notify('Nothing to undo');
+    else if (missing) this.notify('Part of that road is gone for good: something new stands there');
+  }
+
+  cancel() {
+    this.drop();
     this.hover = null;
     if (this.tool !== 'road') this.setTool('road');
   }
@@ -58,14 +71,14 @@ export class Input {
     this.canvas.setPointerCapture(e.pointerId);
     this.pointers.set(e.pointerId, { x: e.clientX, y: e.clientY });
     if (this.pointers.size === 2) {
-      this.stroke = null;
-      this.ghost = null;
+      this.drop();
       this.pinch = this.pinchState();
       return;
     }
     if (this.pinch) return;
     const w = this.renderer.toWorld(e.clientX, e.clientY);
     if (e.button === 1) { e.preventDefault(); this.stroke = { mode: 'pan', x: e.clientX, y: e.clientY }; return; }
+    this.getSim().beginEdit();
     const mode = e.button === 2 ? 'erase' : this.tool;
     const cell = this.cellUnder(w);
     if (mode === 'erase') {
