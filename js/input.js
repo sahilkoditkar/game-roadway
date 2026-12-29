@@ -20,6 +20,9 @@ export class Input {
     canvas.addEventListener('pointerup', (e) => this.up(e));
     canvas.addEventListener('pointercancel', (e) => this.up(e, true));
     canvas.addEventListener('pointerleave', () => { this.hover = null; });
+    // Without this the browser reads a quick stroke as a scroll fling, and then
+    // swallows the next tap on the toolbar to stop it.
+    canvas.addEventListener('touchstart', (e) => e.preventDefault(), { passive: false });
     canvas.addEventListener('contextmenu', (e) => e.preventDefault());
     canvas.addEventListener('wheel', (e) => {
       e.preventDefault();
