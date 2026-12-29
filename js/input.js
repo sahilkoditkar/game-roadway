@@ -8,7 +8,7 @@ export class Input {
     this.canPlay = canPlay;
     this.onTool = onTool;
     this.notify = notify;
-    this.tool = 'road'; // road | erase | motorway | roundabout | light
+    this.tool = 'road'; // road | erase | flyover | roundabout | light
     this.stroke = null;
     this.ghost = null;
     this.hover = null;
@@ -73,10 +73,10 @@ export class Input {
       this.eraseTo(w);
     } else if (mode === 'road') {
       this.stroke = { mode, last: this.anchor(cell) };
-    } else if (mode === 'motorway') {
+    } else if (mode === 'flyover') {
       const kind = this.getSim().cellKind(cell);
       if (kind === 'road' || kind === 'empty') this.stroke = { mode, from: cell };
-      else this.notify('Start a motorway on open land or a road');
+      else this.notify('Start a flyover on open land or a road');
       this.updateGhost(w);
     } else {
       this.stroke = { mode };
@@ -134,12 +134,12 @@ export class Input {
       this.report(sim.buildSpan(this.ghost.span));
     } else if (stroke.mode === 'road') {
       this.arrive(stroke, w, true);
-    } else if (stroke.mode === 'motorway') {
+    } else if (stroke.mode === 'flyover') {
       const to = this.anchor(cell);
       if (to !== stroke.from && to >= 0) {
-        const r = sim.buildMotorway(stroke.from, to);
+        const r = sim.buildFlyover(stroke.from, to);
         if (r.ok) this.setTool('road');
-        else this.report(r, 'Motorways need 3 to 18 tiles between two open spots');
+        else this.report(r, 'Flyovers need 3 to 18 tiles between two open spots');
       }
     } else if (stroke.mode === 'roundabout' || stroke.mode === 'light') {
       const r = sim.toggleControl(cell, stroke.mode);
@@ -176,8 +176,8 @@ export class Input {
     const n = Math.max(1, Math.ceil(Math.hypot(w.x - from.x, w.y - from.y) / 0.3));
     for (let i = 1; i <= n; i++) {
       const p = { x: from.x + ((w.x - from.x) * i) / n, y: from.y + ((w.y - from.y) * i) / n };
-      // A motorway is only picked where no ground road lies under the pointer.
-      if (!sim.erase(this.cellUnder(p))) sim.eraseMotorwayNear(p.x, p.y);
+      // A flyover is only picked where no ground road lies under the pointer.
+      if (!sim.erase(this.cellUnder(p))) sim.eraseFlyoverNear(p.x, p.y);
     }
     this.stroke.last = w;
   }
@@ -284,10 +284,10 @@ export class Input {
   updateGhost(w) {
     const sim = this.getSim();
     const cell = this.cellUnder(w);
-    if (this.tool === 'motorway') {
+    if (this.tool === 'flyover') {
       if (!this.stroke) { this.ghost = null; return; }
       const to = this.anchor(cell);
-      this.ghost = { kind: 'motorway', a: this.stroke.from, b: to < 0 ? null : to, x: w.x, y: w.y, ok: to >= 0 && sim.canMotorway(this.stroke.from, to) };
+      this.ghost = { kind: 'flyover', a: this.stroke.from, b: to < 0 ? null : to, x: w.x, y: w.y, ok: to >= 0 && sim.canFlyover(this.stroke.from, to) };
     } else if (this.tool === 'roundabout' || this.tool === 'light') {
       const node = sim.net.nodes.get(cell);
       const same = node && node.control === this.tool;

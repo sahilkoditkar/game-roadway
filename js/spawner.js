@@ -1,7 +1,8 @@
 import { DIRS, LAND, COLORS, CARS_PER_HOUSE, WEEK_LEN } from './config.js';
 
-// Decides when and where houses and destinations appear.
+// Decides when and where houses and destinations (the depots) appear.
 
+const UNDER_FLYOVER = 40; // score lost by spots under a flyover: a last resort
 const TRIP_TIME = 13; // rough round trip used to judge how many houses a colour needs
 
 export class Spawner {
@@ -37,7 +38,7 @@ export class Spawner {
     for (let c = 0; c < COLORS.length; c++) {
       const dests = sim.dests.filter((d) => d.color === c);
       if (!dests.length) continue;
-      const rate = dests.reduce((sum, d) => sum + sim.pinRate(d), 0);
+      const rate = dests.reduce((sum, d) => sum + sim.parcelRate(d), 0);
       const want = Math.ceil((rate * TRIP_TIME * 1.55) / CARS_PER_HOUSE) + 1;
       const gap = want - sim.houses.filter((h) => h.color === c).length;
       if (gap > most) { most = gap; best = c; }
@@ -80,6 +81,7 @@ export class Spawner {
         if (goal < 5) score -= (5 - goal) * 4;
         score -= Math.max(0, goal - 11) * 0.5;
         score -= this.regionPenalty(this.regions[cell], homeRegions);
+        if (sim.flyoverNear(x, y, 0.7)) score -= UNDER_FLYOVER;
         if (score > bestScore) { bestScore = score; best = cell; }
       }
     }
@@ -139,6 +141,7 @@ export class Spawner {
             for (const h of mates) score -= Math.max(0, 6 - Math.hypot(h.x - plan.cx, h.y - plan.cy)) * 1.6;
             for (const d of sim.dests) score -= Math.max(0, 6 - Math.hypot(d.cx - plan.cx, d.cy - plan.cy)) * 1.4;
             score -= this.regionPenalty(region, homeRegions);
+            if (plan.cells.some((c) => sim.flyoverNear(c % sim.w, Math.floor(c / sim.w), 0.7))) score -= UNDER_FLYOVER;
             if (!sim.dests.length) score += (size.get(region) || 0) * 0.06;
             if (score > bestScore) { bestScore = score; best = plan; }
           }

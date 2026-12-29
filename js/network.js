@@ -1,4 +1,4 @@
-import { DIRS, LANE_OFF, RING_R, SPEED, MOTORWAY_SPEED } from './config.js';
+import { DIRS, LANE_OFF, RING_R, SPEED, FLYOVER_SPEED } from './config.js';
 
 // A closing road can still be used by a car that has no other way out, but the
 // penalty keeps every new trip off it.
@@ -17,8 +17,8 @@ class Lane {
     this.key = edge.id * 2 + side;
     this.ux = (to.x - from.x) / edge.len;
     this.uy = (to.y - from.y) / edge.len;
-    this.off = edge.kind === 'motorway' ? LANE_OFF * 1.15 : LANE_OFF;
-    this.speed = edge.kind === 'motorway' ? MOTORWAY_SPEED : SPEED;
+    this.off = edge.kind === 'flyover' ? LANE_OFF * 1.15 : LANE_OFF;
+    this.speed = edge.kind === 'flyover' ? FLYOVER_SPEED : SPEED;
     this.cars = []; // front car first
     this.inbound = 0; // cars crossing the previous node towards this lane
   }
@@ -224,7 +224,7 @@ export class RoadNetwork {
     ));
   }
 
-  // kind: road | bridge | tunnel | motorway
+  // kind: road | bridge | tunnel | flyover
   addEdge(a, b, kind, cells = []) {
     const na = this.nodes.get(a);
     const nb = this.nodes.get(b);
@@ -233,7 +233,7 @@ export class RoadNetwork {
     na.edges.push(edge);
     nb.edges.push(edge);
     this.edges.add(edge);
-    if (kind !== 'motorway') for (const k of this.diagKeys(a, b)) this.diag.set(k, edge);
+    if (kind !== 'flyover') for (const k of this.diagKeys(a, b)) this.diag.set(k, edge);
     this.bump();
     return edge;
   }
@@ -308,7 +308,7 @@ export class RoadNetwork {
   }
 
   static cost(edge) {
-    const t = edge.kind === 'motorway' ? (edge.len * SPEED) / MOTORWAY_SPEED + 0.4 : edge.len;
+    const t = edge.kind === 'flyover' ? (edge.len * SPEED) / FLYOVER_SPEED + 0.4 : edge.len;
     return edge.closing ? t + CLOSING_COST : t;
   }
 

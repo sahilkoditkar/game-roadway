@@ -17,7 +17,7 @@ export const MAPS = [
     name: 'Meadow',
     blurb: 'Open ground and two small lakes. A good first city.',
     start: { road: 28, bridge: 1 },
-    items: ['motorway', 'roundabout', 'light', 'bridge'],
+    items: ['flyover', 'roundabout', 'light', 'bridge'],
     terrain(a, b) {
       return blob(a, b, -11, 4.5, 3.6, 2.4) || blob(a, b, 11.5, -5.5, 4, 2.3)
         || blob(a, b, -23, -9, 6, 4) || blob(a, b, 24, 10, 6, 4) ? WATER : LAND;
@@ -30,7 +30,7 @@ export const MAPS = [
     name: 'Riverbend',
     blurb: 'One wide river splits the city in two. Spend bridges well.',
     start: { road: 28, bridge: 3 },
-    items: ['bridge', 'bridge', 'motorway', 'roundabout', 'light'],
+    items: ['bridge', 'bridge', 'flyover', 'roundabout', 'light'],
     terrain(a, b) {
       return Math.abs(a - 0.4 - 2.6 * Math.sin(b * 0.3)) < 1.25 ? WATER : LAND;
     },
@@ -42,7 +42,7 @@ export const MAPS = [
     name: 'Ridgeline',
     blurb: 'Rocky ridges with narrow gaps. Tunnel through or go around.',
     start: { road: 30, tunnel: 2 },
-    items: ['tunnel', 'tunnel', 'motorway', 'roundabout', 'light'],
+    items: ['tunnel', 'tunnel', 'flyover', 'roundabout', 'light'],
     terrain(a, b) {
       const ridge = (x, y, len, tilt) => {
         const along = (a - x) * Math.cos(tilt) + (b - y) * Math.sin(tilt);
@@ -60,7 +60,7 @@ export const MAPS = [
     name: 'Delta',
     blurb: 'The river forks. Three banks, never quite enough bridges.',
     start: { road: 28, bridge: 4 },
-    items: ['bridge', 'bridge', 'motorway', 'roundabout', 'light'],
+    items: ['bridge', 'bridge', 'flyover', 'roundabout', 'light'],
     terrain(a, b) {
       const trunk = a < 1 && Math.abs(b - 1.1 * Math.sin(a * 0.35)) < 1.15;
       const arm = (s) => a >= -0.5 && Math.abs(b - 0.2 - s * (a * 0.52 + 0.5 * Math.sin(a * 0.5))) < 1.3;

@@ -1,7 +1,7 @@
 import {
   DIRS, LAND, WATER, BOARD_LONG, BOARD_SHORT, START_LONG, START_SHORT, GROW_WEEKS,
   CAR_LEN, CAR_GAP, RING_R, SPEED, ACCEL, BRAKE, WEEK_LEN, DAY_LEN, CARS_PER_HOUSE,
-  LOT_SLOTS, PIN_CAP, OVERFLOW_TIME, DRAIN_TIME, ITEMS,
+  LOT_SLOTS, PARCEL_CAP, OVERFLOW_TIME, DRAIN_TIME, ITEMS,
 } from './config.js';
 import { makeRng } from './rng.js';
 import { mapById, buildTerrain } from './maps.js';
@@ -35,7 +35,7 @@ export class Sim {
     this.houses = [];
     this.dests = [];
     this.cars = [];
-    this.inv = { road: 0, bridge: 0, tunnel: 0, motorway: 0, roundabout: 0, light: 0, ...this.map.start };
+    this.inv = { road: 0, bridge: 0, tunnel: 0, flyover: 0, roundabout: 0, light: 0, ...this.map.start };
     this.time = 0;
     this.score = 0;
     this.week = 1;
@@ -178,24 +178,24 @@ export class Sim {
     return { ok: true };
   }
 
-  canMotorway(a, b) {
+  canFlyover(a, b) {
     for (const c of [a, b]) {
       const k = this.cellKind(c);
       if (k !== 'road' && k !== 'empty') return false;
     }
     const d = Math.hypot((a % this.w) - (b % this.w), Math.floor(a / this.w) - Math.floor(b / this.w));
-    return d >= 2.5 && d <= 18 && !this.net.edgeBetween(a, b, 'motorway');
+    return d >= 2.5 && d <= 18 && !this.net.edgeBetween(a, b, 'flyover');
   }
 
-  buildMotorway(a, b) {
-    if (this.inv.motorway < 1) return fail('motorway');
-    if (!this.canMotorway(a, b)) return fail('blocked');
+  buildFlyover(a, b) {
+    if (this.inv.flyover < 1) return fail('flyover');
+    if (!this.canFlyover(a, b)) return fail('blocked');
     if (this.tileCost(a, b) > this.inv.road) return fail('road');
-    this.inv.motorway--;
+    this.inv.flyover--;
     this.ensureRoad(a);
     this.ensureRoad(b);
-    this.net.addEdge(a, b, 'motorway');
-    this.emit('item', { kind: 'motorway', cell: b });
+    this.net.addEdge(a, b, 'flyover');
+    this.emit('item', { kind: 'flyover', cell: b });
     return { ok: true };
   }
 
@@ -260,18 +260,23 @@ export class Sim {
     return true;
   }
 
-  eraseMotorwayNear(x, y) {
+  // The flyover passing within `reach` of a point, if there is one.
+  flyoverNear(x, y, reach) {
     for (const e of this.net.edges) {
-      if (e.kind !== 'motorway' || e.closing) continue;
+      if (e.kind !== 'flyover' || e.closing) continue;
       const t = ((x - e.a.x) * (e.b.x - e.a.x) + (y - e.a.y) * (e.b.y - e.a.y)) / (e.len * e.len);
       if (t < 0 || t > 1) continue;
-      if (Math.hypot(e.a.x + (e.b.x - e.a.x) * t - x, e.a.y + (e.b.y - e.a.y) * t - y) < 0.35) {
-        this.closeRoad(e);
-        this.emit('erase', { cell: e.a.cell });
-        return true;
-      }
+      if (Math.hypot(e.a.x + (e.b.x - e.a.x) * t - x, e.a.y + (e.b.y - e.a.y) * t - y) < reach) return e;
     }
-    return false;
+    return null;
+  }
+
+  eraseFlyoverNear(x, y) {
+    const e = this.flyoverNear(x, y, 0.35);
+    if (!e) return false;
+    this.closeRoad(e);
+    this.emit('erase', { cell: e.a.cell });
+    return true;
   }
 
   addHouse(cell, color) {
@@ -287,7 +292,7 @@ export class Sim {
   addDest(plan, color) {
     const [px, py] = DIRS[plan.turn * 2];
     const dest = {
-      ...plan, type: 'dest', color, born: this.time, pins: 0, incoming: 0, nextPin: this.time + (this.dests.length ? 7 : 5),
+      ...plan, type: 'dest', color, born: this.time, parcels: 0, incoming: 0, nextParcel: this.time + (this.dests.length ? 7 : 5),
       overflow: 0, slots: new Array(LOT_SLOTS).fill(null), exiting: null, px, py,
     };
     for (const c of plan.cells) { this.build[c] = dest; this.clearTree(c); }
@@ -310,8 +315,8 @@ export class Sim {
     const second = this.week > 2 && this.rng.next() < 0.18 ? null : this.rng.pick(rest);
     const make = (kind) => {
       if (!kind) return { road: 36 };
-      const count = { bridge: 2, tunnel: 2, light: 2, roundabout: 2, motorway: 1 }[kind];
-      return { road: kind === 'motorway' ? 14 : 20, [kind]: count };
+      const count = { bridge: 2, tunnel: 2, light: 2, roundabout: 2, flyover: 1 }[kind];
+      return { road: kind === 'flyover' ? 14 : 20, [kind]: count };
     };
     return [make(first), make(second)];
   }
@@ -323,8 +328,8 @@ export class Sim {
 
   // ---- time ----------------------------------------------------------------------
 
-  // Pins per second. Destinations get busier the longer they stand.
-  pinRate(dest) {
+  // Parcels per second. Destinations get busier the longer they stand.
+  parcelRate(dest) {
     const age = (this.time - dest.born) / WEEK_LEN;
     return Math.min(0.42, 0.07 * (1 + 0.5 * age) * (1 + 0.05 * (this.week - 1)));
   }
@@ -361,13 +366,13 @@ export class Sim {
 
   updateDests(dt) {
     for (const d of this.dests) {
-      if (this.time >= d.nextPin) {
-        d.pins++;
-        d.nextPin = this.time + this.rng.range(0.65, 1.35) / this.pinRate(d);
-        this.emit('pin', { dest: d });
+      if (this.time >= d.nextParcel) {
+        d.parcels++;
+        d.nextParcel = this.time + this.rng.range(0.65, 1.35) / this.parcelRate(d);
+        this.emit('parcel', { dest: d });
       }
       const was = d.overflow;
-      if (d.pins > PIN_CAP) d.overflow += (dt / OVERFLOW_TIME) * (1 + 0.08 * (d.pins - PIN_CAP - 1));
+      if (d.parcels > PARCEL_CAP) d.overflow += (dt / OVERFLOW_TIME) * (1 + 0.08 * (d.parcels - PARCEL_CAP - 1));
       else d.overflow = Math.max(0, d.overflow - dt / DRAIN_TIME);
       if (!was && d.overflow) this.emit('warn', { dest: d });
       if (d.overflow >= 1) {
@@ -379,14 +384,14 @@ export class Sim {
   }
 
   dispatch() {
-    const waiting = this.dests.filter((d) => d.pins > d.incoming).sort((a, b) => (b.pins - b.incoming) - (a.pins - a.incoming));
+    const waiting = this.dests.filter((d) => d.parcels > d.incoming).sort((a, b) => (b.parcels - b.incoming) - (a.parcels - a.incoming));
     for (const d of waiting) {
       const dist = this.net.field(d.entry);
       const homes = this.houses
         .filter((h) => h.color === d.color && h.idle > 0 && dist[h.cell] < CLOSING_COST)
         .sort((a, b) => dist[a.cell] - dist[b.cell]);
       for (const h of homes) {
-        if (d.pins <= d.incoming) break;
+        if (d.parcels <= d.incoming) break;
         this.sendCar(h, d);
       }
     }
@@ -704,7 +709,7 @@ export class Sim {
     if (car.timer < PARK_TIME) return;
     car.state = 'stay';
     car.timer = 0;
-    car.dest.pins--;
+    car.dest.parcels--;
     car.dest.incoming--;
     car.mission = 'home';
     this.score++;

@@ -14,16 +14,16 @@ function smallTown() {
   return { sim, dest, house, road };
 }
 
-test('cars fetch pins from a matching building and come home', () => {
+test('cars fetch parcels from a matching building and come home', () => {
   const { sim, dest, house, road } = smallTown();
-  dest.nextPin = Infinity;
-  dest.pins = 2;
+  dest.nextParcel = Infinity;
+  dest.parcels = 2;
   run(sim, 3);
   assert.equal(sim.cars.length, 0, 'nobody leaves without a road');
   draw(sim, road);
   run(sim, 14);
   assert.equal(sim.score, 2);
-  assert.equal(dest.pins, 0);
+  assert.equal(dest.parcels, 0);
   assert.equal(dest.incoming, 0);
   assert.equal(house.idle, 2);
 });
@@ -31,7 +31,7 @@ test('cars fetch pins from a matching building and come home', () => {
 test('houses ignore buildings of another colour', () => {
   const { sim, dest, house, road } = smallTown();
   house.color = 1;
-  dest.pins = 3;
+  dest.parcels = 3;
   draw(sim, road);
   run(sim, 5);
   assert.equal(sim.cars.length, 0);
@@ -39,8 +39,8 @@ test('houses ignore buildings of another colour', () => {
 
 test('erasing the road under a car waits for it, then sends it home', () => {
   const { sim, dest, house, road } = smallTown();
-  dest.nextPin = Infinity;
-  dest.pins = 1;
+  dest.nextParcel = Infinity;
+  dest.parcels = 1;
   draw(sim, road);
   run(sim, 1.6);
   assert.equal(sim.cars.length, 1);
@@ -140,9 +140,9 @@ test('building and erasing at random under traffic never loses tiles or cars', (
         if (roll < 0.35) s.erase(cell);
         else if (roll < 0.6) { const [dx, dy] = rng.pick(DIRS); s.connect(cell, s.cellAt((cell % s.w) + dx, Math.floor(cell / s.w) + dy)); }
         else if (roll < 0.7) { const span = s.findSpan(cell, rng.int(8)); if (span) s.buildSpan(span); }
-        else if (roll < 0.8) s.buildMotorway(cell, pick());
+        else if (roll < 0.8) s.buildFlyover(cell, pick());
         else if (roll < 0.9) s.toggleControl(cell, rng.next() < 0.5 ? 'light' : 'roundabout');
-        else s.eraseMotorwayNear(cell % s.w, Math.floor(cell / s.w));
+        else s.eraseFlyoverNear(cell % s.w, Math.floor(cell / s.w));
         assert.deepEqual(totals(s), before, 'an action created or destroyed supplies');
         for (const [k, n] of Object.entries(s.inv)) assert.ok(n >= 0, `${k} went negative`);
         for (const d of s.dests) {

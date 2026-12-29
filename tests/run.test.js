@@ -8,7 +8,7 @@ for (const map of MAPS) {
     for (const portrait of [false, true]) {
       const sim = playOut({ mapId: map.id, seed: 11, portrait });
       assert.ok(sim.week >= 4, `lost in week ${sim.week}`);
-      assert.ok(sim.score > 100, `only ${sim.score} pins`);
+      assert.ok(sim.score > 100, `only ${sim.score} parcels`);
       assert.ok(sim.over, 'traffic should win in the end');
     }
   });
