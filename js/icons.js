@@ -9,6 +9,7 @@ export const ICONS = {
   roundabout: svg('<path d="M18.5 9.5A7 7 0 0 0 6.2 8"/><path d="M5.5 14.5A7 7 0 0 0 17.8 16"/><path d="M6.5 3.8 6 8.2l4.4.4M17.5 20.2l.5-4.4-4.4-.4"/>'),
   light: svg('<rect x="7.5" y="2.5" width="9" height="19" rx="3"/><circle cx="12" cy="7" r="1.3"/><circle cx="12" cy="12" r="1.3"/><circle cx="12" cy="17" r="1.3"/>'),
   erase: svg('<path d="m8.5 20-5-5a1.5 1.5 0 0 1 0-2.1l9.4-9.4a1.5 1.5 0 0 1 2.1 0l5.5 5.5a1.5 1.5 0 0 1 0 2.1L11.6 20Z"/><path d="m8 8.4 7.6 7.6M8.5 20H21"/>'),
+  undo: svg('<path d="M8.5 4 3.5 9l5 5"/><path d="M4 9h10.5a5.5 5.5 0 0 1 0 11H9"/>'),
   pause: svg('<path d="M8 5v14M16 5v14" stroke-width="3"/>'),
   play: svg('<path d="M8 5.5v13l10-6.5Z" fill="currentColor"/>'),
   fast: svg('<path d="M4 6v12l8-6ZM13 6v12l8-6Z" fill="currentColor"/>'),

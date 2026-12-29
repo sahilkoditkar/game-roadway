@@ -105,7 +105,8 @@ function onEvent(type, data) {
   } else if (type === 'erase') {
     renderer.addFx('puff', ...at(data.cell), { color: 'rgba(90,98,116,.8)' });
     sound.play('erase');
-  } else if (type === 'item') {
+  } else if (type === 'undo') sound.play('undo');
+  else if (type === 'item') {
     renderer.addFx('ring', ...at(data.cell), { size: 0.8, color: '#fff' });
     sound.play('item');
   } else if (type === 'warn') {
@@ -245,8 +246,14 @@ function buildTools() {
     b.addEventListener('click', () => { sound.unlock(); pickTool(kind); });
     return b;
   }));
+  const undo = el('button', { id: 'btnUndo', className: 'tool', type: 'button', title: 'Undo the last change (Z)' }, `${ICONS.undo}<span>Undo</span>`);
+  undo.setAttribute('aria-label', 'Undo the last change');
+  undo.addEventListener('click', () => input.undo());
+  $('tools').append(undo);
   refreshTools();
 }
+
+const toolButtons = () => $('tools').querySelectorAll('[data-item]');
 
 function pickTool(kind) {
   if (kind === 'bridge' || kind === 'tunnel') {
@@ -268,7 +275,7 @@ function pickTool(kind) {
 }
 
 function refreshTools() {
-  for (const b of $('tools').children) b.setAttribute('aria-pressed', String(b.dataset.item === input.tool));
+  for (const b of toolButtons()) b.setAttribute('aria-pressed', String(b.dataset.item === input.tool));
 }
 
 const shown = new Map(); // last value written to each readout, to avoid needless DOM work
@@ -285,7 +292,8 @@ function refreshHud() {
   put('week', speed ? `Week ${sim.week}` : 'Paused', (v) => { $('week').textContent = v; });
   put('dial', Math.round(((sim.time % WEEK_LEN) / WEEK_LEN) * 200) / 2, (v) => { $('dial').style.strokeDasharray = `${v} 100`; });
   put('fit', renderer.view.zoom > 1.01, (v) => { $('btnFit').hidden = !v; });
-  for (const b of $('tools').children) {
+  put('undo', Boolean(sim.lastEdit), (v) => { $('btnUndo').disabled = !v; });
+  for (const b of toolButtons()) {
     const kind = b.dataset.item;
     if (kind === 'erase') continue;
     put(`inv-${kind}`, sim.inv[kind], (v, before) => {
@@ -382,8 +390,13 @@ window.addEventListener('pointerdown', () => sound.unlock(), { capture: true });
 window.addEventListener('resize', () => { renderer.resize(); setInsets(); renderer.cam = renderer.target(); });
 document.addEventListener('visibilitychange', () => { if (document.hidden) openPause(); });
 window.addEventListener('keydown', (e) => {
-  if (e.metaKey || e.ctrlKey || e.altKey) return;
   const key = e.key.toLowerCase();
+  if (key === 'z' && screen === 'play' && !e.altKey && !e.shiftKey) {
+    e.preventDefault();
+    if (!e.repeat) input.undo();
+    return;
+  }
+  if (e.metaKey || e.ctrlKey || e.altKey) return;
   if (key === 'escape') {
     if (screen === 'pause') show('play');
     else if (screen === 'play' && input.tool !== 'road') input.cancel();

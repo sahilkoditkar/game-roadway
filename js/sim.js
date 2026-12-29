@@ -41,6 +41,8 @@ export class Sim {
     this.week = 1;
     this.over = null;
     this.pendingWeek = false;
+    this.editBase = null; // the roads as they were when the current edit began
+    this.lastEdit = null; // what the last edit changed, for undo
     this.nextCar = 1;
     this.dispatchIn = 0;
     this.rect = null;
@@ -276,6 +278,97 @@ export class Sim {
     if (!e) return false;
     this.closeRoad(e);
     this.emit('erase', { cell: e.a.cell });
+    return true;
+  }
+
+  // ---- undo --------------------------------------------------------------------
+
+  // Everything on the map that the player built. Driveways of depots are not.
+  layout() {
+    const roads = new Map();
+    const tiles = new Set();
+    const controls = new Map();
+    for (const e of this.net.edges) {
+      if (e.closing || e.a.kind === 'lot' || e.b.kind === 'lot') continue;
+      const key = `${e.kind}:${Math.min(e.a.cell, e.b.cell)}:${Math.max(e.a.cell, e.b.cell)}`;
+      roads.set(key, { kind: e.kind, a: e.a.cell, b: e.b.cell, ends: [e.a.kind, e.b.kind], cells: e.cells });
+    }
+    for (const n of this.net.nodes.values()) {
+      if (n.closing || n.kind !== 'road') continue;
+      if (!n.fixed) tiles.add(n.cell);
+      if (n.control) controls.set(n.cell, n.control);
+    }
+    return { roads, tiles, controls };
+  }
+
+  // Everything built or erased between these two calls is undone as one change.
+  beginEdit() {
+    this.endEdit();
+    this.editBase = this.layout();
+  }
+
+  endEdit() {
+    const was = this.editBase;
+    if (!was) return;
+    this.editBase = null;
+    const now = this.layout();
+    const without = (from, other) => [...from.keys()].filter((k) => !other.has(k));
+    const edit = {
+      built: without(now.roads, was.roads).map((k) => now.roads.get(k)),
+      paved: without(now.tiles, was.tiles),
+      erased: without(was.roads, now.roads).map((k) => was.roads.get(k)),
+      unpaved: without(was.tiles, now.tiles),
+      controls: [...new Set([...was.controls.keys(), ...now.controls.keys()])]
+        .map((cell) => ({ cell, was: was.controls.get(cell) || null, now: now.controls.get(cell) || null }))
+        .filter((c) => c.was !== c.now),
+    };
+    if (Object.values(edit).some((list) => list.length)) this.lastEdit = edit;
+  }
+
+  // Takes back the last edit. Time, cars and the town itself carry on, so a
+  // spot that has been built on since stays as it is and counts as missing.
+  undo() {
+    const edit = this.lastEdit;
+    if (!edit) return { ok: false, missing: 0 };
+    this.lastEdit = null;
+    const { net } = this;
+    const control = (cell, kind) => {
+      const node = net.nodes.get(cell);
+      if (node.control) this.inv[node.control]++;
+      if (kind) this.inv[kind]--;
+      net.setControl(node, kind);
+    };
+    let missing = 0;
+    for (const c of edit.controls) if (c.now) control(c.cell, null);
+    for (const r of edit.built) this.closeRoad(net.edgeBetween(r.a, r.b, r.kind));
+    for (const cell of edit.paved) { net.closeNode(net.nodes.get(cell)); this.inv.road++; }
+    for (const cell of edit.unpaved) {
+      this.ensureRoad(cell);
+      if (this.cellKind(cell) !== 'road') missing++;
+    }
+    for (const r of edit.erased) if (!this.relay(r)) missing++;
+    for (const c of edit.controls) {
+      if (!c.was) continue;
+      if (this.canControl(c.cell, c.was)) control(c.cell, c.was);
+      else missing++;
+    }
+    this.sweepRoads();
+    this.emit('undo', { missing });
+    return { ok: true, missing };
+  }
+
+  // Puts back an erased road, unless something else now stands at one end.
+  relay({ kind, a, b, ends, cells }) {
+    const stands = (cell, was) => {
+      const node = this.net.nodes.get(cell);
+      return node && !node.closing && node.kind === was;
+    };
+    if (!stands(a, ends[0]) || !stands(b, ends[1])) return false;
+    if (kind !== 'road') this.inv[kind]--;
+    const old = this.net.edgeBetween(a, b, kind);
+    const edge = old || this.net.addEdge(a, b, kind, cells);
+    if (old) this.net.reopenEdge(old);
+    for (const c of cells) this.spans.set(c, edge);
     return true;
   }
 
