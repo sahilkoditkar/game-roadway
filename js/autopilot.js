@@ -113,19 +113,19 @@ export class Autopilot {
       if (sim.inv.roundabout && sim.toggleControl(node.cell, 'roundabout').ok) return;
       if (sim.inv.light && sim.toggleControl(node.cell, 'light').ok) return;
     }
-    if (sim.inv.motorway && sim.inv.road >= 2) this.placeMotorway();
+    if (sim.inv.flyover && sim.inv.road >= 2) this.placeFlyover();
   }
 
-  placeMotorway() {
+  placeFlyover() {
     const { sim } = this;
-    const dest = sim.dests.reduce((a, b) => (b.pins > a.pins ? b : a), sim.dests[0]);
-    if (!dest || dest.pins < 4) return;
+    const dest = sim.dests.reduce((a, b) => (b.parcels > a.parcels ? b : a), sim.dests[0]);
+    if (!dest || dest.parcels < 4) return;
     const dist = sim.net.field(dest.entry);
     const homes = sim.houses.filter((h) => h.color === dest.color && dist[h.cell] < CLOSING_COST).sort((a, b) => dist[b.cell] - dist[a.cell]);
     for (const h of homes) {
       const [edge] = sim.net.nodes.get(h.cell).edges;
       const near = edge.a.cell === h.cell ? edge.b.cell : edge.a.cell;
-      if (dist[h.cell] > 8 && sim.buildMotorway(near, dest.stub).ok) return;
+      if (dist[h.cell] > 8 && sim.buildFlyover(near, dest.stub).ok) return;
     }
   }
 }

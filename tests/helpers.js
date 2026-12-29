@@ -59,7 +59,7 @@ export function placed(sim) {
     road: nodes.filter((n) => n.kind === 'road' && !n.fixed).length,
     bridge: count('bridge'),
     tunnel: count('tunnel'),
-    motorway: count('motorway'),
+    flyover: count('flyover'),
     roundabout: control('roundabout'),
     light: control('light'),
   };

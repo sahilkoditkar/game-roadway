@@ -1,5 +1,5 @@
 import {
-  DIRS, LAND, WATER, ROCK, COLORS, CAR_LEN, CAR_WID, ROAD_W, RING_R, PIN_CAP, LOT_SLOTS,
+  DIRS, LAND, WATER, ROCK, COLORS, CAR_LEN, CAR_WID, ROAD_W, RING_R, PARCEL_CAP, LOT_SLOTS,
 } from './config.js';
 
 const TAU = Math.PI * 2;
@@ -134,12 +134,15 @@ export class Renderer {
     this.drawSignals();
     for (const h of sim.houses) this.drawHouse(h);
     for (const d of sim.dests) this.drawTower(d);
-    this.drawMotorways();
+    this.drawFlyovers();
     this.drawCars(true);
+    // Warnings go over flyovers, so trouble underneath is never hidden.
+    for (const h of sim.houses) this.drawLonely(h);
+    for (const d of sim.dests) if (d.overflow > 0) this.drawOverflow(d);
     if (ui.ghost) this.drawGhost(ui.ghost);
     if (ui.hover) this.drawHover(ui.hover);
     if (ui.hint) this.drawHint(ui.hint);
-    for (const d of sim.dests) this.drawPins(d);
+    for (const d of sim.dests) this.drawParcels(d);
     this.drawFx(dt);
   }
 
@@ -267,7 +270,7 @@ export class Renderer {
     const open = { body: new Path2D(), dash: new Path2D() };
     const shut = { body: new Path2D(), dash: new Path2D() };
     for (const e of net.edges) {
-      if (e.kind === 'motorway') continue;
+      if (e.kind === 'flyover') continue;
       const to = e.closing ? shut : open;
       const [l] = e.lanes;
       const s0 = e.a.kind === 'lot' ? 0.2 : e.a.trim;
@@ -279,7 +282,7 @@ export class Renderer {
     }
     for (const n of net.nodes.values()) {
       if (n.kind !== 'road') continue;
-      const arms = n.edges.filter((e) => e.kind !== 'motorway').map((e) => {
+      const arms = n.edges.filter((e) => e.kind !== 'flyover').map((e) => {
         const o = e.a === n ? e.b : e.a;
         return { x: n.x + ((o.x - n.x) / e.len) * n.trim, y: n.y + ((o.y - n.y) / e.len) * n.trim, shut: e.closing };
       });
@@ -302,7 +305,7 @@ export class Renderer {
     this.rings = [...net.nodes.values()].filter((n) => n.control === 'roundabout');
     this.lights = [...net.nodes.values()].filter((n) => n.control === 'light');
     this.spans = [...net.edges].filter((e) => e.kind === 'bridge');
-    this.motorways = [...net.edges].filter((e) => e.kind === 'motorway');
+    this.flyovers = [...net.edges].filter((e) => e.kind === 'flyover');
   }
 
   drawRoads(p) {
@@ -382,45 +385,62 @@ export class Renderer {
     }
   }
 
-  drawMotorways() {
+  drawFlyovers() {
     const { ctx } = this;
-    for (const e of this.motorways) this.strokeMotorway(e.a.x, e.a.y, e.b.x, e.b.y, e.closing ? 0.35 : 1);
+    for (const e of this.flyovers) this.strokeFlyover(e.a.x, e.a.y, e.b.x, e.b.y, e.closing ? 0.35 : 1);
     ctx.globalAlpha = 1;
   }
 
-  strokeMotorway(ax, ay, bx, by, alpha) {
+  // Solid where it meets the ground, then see-through, so that whatever stands
+  // or drives underneath stays in view. The tint is faint because a stronger one
+  // makes one house colour look like another. The rails keep its outline clear.
+  strokeFlyover(ax, ay, bx, by, alpha) {
     const { ctx } = this;
     const len = Math.hypot(bx - ax, by - ay) || 1;
     const ux = (bx - ax) / len;
     const uy = (by - ay) / len;
+    const ramp = Math.min(0.4, 0.95 / len);
+    const fade = (rgb, solid, middle) => {
+      const g = ctx.createLinearGradient(ax, ay, bx, by);
+      for (const [at, a] of [[0, solid], [ramp * 0.45, solid], [ramp, middle], [1 - ramp, middle], [1 - ramp * 0.45, solid], [1, solid]]) g.addColorStop(at, `rgba(${rgb},${a})`);
+      return g;
+    };
     const cut = Math.min(0.9, len / 3);
-    ctx.globalAlpha = alpha * 0.2;
+    ctx.globalAlpha = alpha * 0.1;
     ctx.strokeStyle = '#0a0d18';
     ctx.lineWidth = 0.62;
     line(ctx, ax + ux * cut + 0.14, ay + uy * cut + 0.26, bx - ux * cut + 0.14, by - uy * cut + 0.26);
     ctx.globalAlpha = alpha;
-    for (const [color, width] of [[this.night ? '#c9ced9' : '#ffffff', 0.7], ['#3a6fb0', 0.6]]) {
+    ctx.strokeStyle = fade('58,111,176', 1, this.night ? 0.16 : 0.12);
+    ctx.lineWidth = 0.62;
+    line(ctx, ax, ay, bx, by);
+    // Rails: one outline down both sides and round the ends.
+    const turn = Math.atan2(uy, ux);
+    for (const [color, width] of [['rgba(29,52,92,.75)', 0.11], [this.night ? '#d5dae5' : '#ffffff', 0.06]]) {
       ctx.strokeStyle = color;
       ctx.lineWidth = width;
-      line(ctx, ax, ay, bx, by);
+      ctx.beginPath();
+      ctx.arc(ax, ay, 0.32, turn + Math.PI / 2, turn - Math.PI / 2);
+      ctx.arc(bx, by, 0.32, turn - Math.PI / 2, turn + Math.PI / 2);
+      ctx.closePath();
+      ctx.stroke();
     }
     ctx.lineCap = 'butt';
     ctx.strokeStyle = '#ffd35c';
-    ctx.lineWidth = 0.035;
+    ctx.lineWidth = 0.04;
+    ctx.setLineDash([0.3, 0.18]);
     line(ctx, ax, ay, bx, by);
-    ctx.strokeStyle = 'rgba(255,255,255,.55)';
-    ctx.lineWidth = 0.025;
-    for (const s of [-0.25, 0.25]) line(ctx, ax - uy * s, ay + ux * s, bx - uy * s, by + ux * s);
+    ctx.setLineDash([]);
     ctx.lineCap = 'round';
     ctx.globalAlpha = 1;
   }
 
   // ---- cars ---------------------------------------------------------------------------
 
-  // Cars on a motorway, or on the junction at either end, are drawn over it.
+  // Cars on a flyover, or on the junction at either end, are drawn over it.
   isRaised(car) {
     if (car.state !== 'drive') return false;
-    return car.lane.edge.kind === 'motorway' || Boolean(car.conn && car.conn.node.edges.some((e) => e.kind === 'motorway'));
+    return car.lane.edge.kind === 'flyover' || Boolean(car.conn && car.conn.node.edges.some((e) => e.kind === 'flyover'));
   }
 
   drawCars(raised) {
@@ -455,8 +475,7 @@ export class Renderer {
       ctx.fillStyle = c.light;
       fillRound(ctx, -l * 0.3, -w * 0.36, l * 0.36, w * 0.72, 0.03);
       if (car.mission === 'home' && car.state !== 'fade') {
-        ctx.fillStyle = '#fff';
-        disc(ctx, -l * 0.12, 0, 0.052);
+        box(ctx, -l * 0.14, 0, 0.115);
       }
       ctx.restore();
     }
@@ -508,12 +527,14 @@ export class Renderer {
     }
     ctx.restore();
     if (this.symbols) this.drawSymbol(h.color, h.x, h.y, 0.17 * k);
-    if (!edge && this.sim.time - h.born > 6) this.drawLonely(h.x, h.y - 0.52);
   }
 
   // Marks a house nobody has connected yet.
-  drawLonely(x, y) {
+  drawLonely(h) {
+    if (this.sim.time - h.born < 6 || this.sim.net.nodes.get(h.cell).edges.some((e) => !e.closing)) return;
     const { ctx } = this;
+    const { x } = h;
+    const y = h.y - 0.52;
     const bob = Math.sin(this.time * 4) * 0.04;
     ctx.fillStyle = '#fff';
     disc(ctx, x, y + bob, 0.17);
@@ -581,7 +602,6 @@ export class Renderer {
       ctx.fillStyle = c.main;
       this.footprint(d.color, d.cx, roof, 0.55);
     });
-    if (d.overflow > 0) this.drawOverflow(d);
   }
 
   // Every colour has its own building shape, so colour is never the only cue.
@@ -615,10 +635,10 @@ export class Renderer {
     this.footprint(color, x, y, r * 0.8);
   }
 
-  drawPins(d) {
-    if (!d.pins) return;
+  drawParcels(d) {
+    if (!d.parcels) return;
     const { ctx } = this;
-    const n = Math.min(d.pins, 12);
+    const n = Math.min(d.parcels, 12);
     const per = n > 8 ? 4 : n > 4 ? Math.ceil(n / 2) : n;
     const rows = Math.ceil(n / per);
     const gap = 0.36;
@@ -627,13 +647,10 @@ export class Renderer {
       const inRow = Math.min(per, n - row * per);
       const x = d.cx + (i - row * per - (inRow - 1) / 2) * gap;
       const y = d.cy - 0.11 + (row - (rows - 1) / 2) * gap;
-      const hot = i >= PIN_CAP;
+      const hot = i >= PARCEL_CAP;
       ctx.fillStyle = 'rgba(10,14,28,.28)';
-      disc(ctx, x + 0.02, y + 0.05, 0.15);
-      ctx.fillStyle = hot ? '#1d2230' : '#fff';
-      disc(ctx, x, y, 0.15);
-      ctx.fillStyle = hot ? '#ff6257' : COLORS[d.color].dark;
-      disc(ctx, x, y, 0.075);
+      fillRound(ctx, x - 0.12, y - 0.09, 0.28, 0.28, 0.05);
+      box(ctx, x, y, 0.28, hot);
     }
     if (this.symbols) this.drawSymbol(d.color, d.cx + 0.78, d.cy - 0.78, 0.2);
   }
@@ -670,10 +687,10 @@ export class Renderer {
     const { ctx, sim } = this;
     const xy = (cell) => [cell % sim.w, Math.floor(cell / sim.w)];
     const tint = g.ok ? 1 : 0.45;
-    if (g.kind === 'motorway') {
+    if (g.kind === 'flyover') {
       const [ax, ay] = xy(g.a);
       const [bx, by] = g.b === null ? [g.x, g.y] : xy(g.b);
-      this.strokeMotorway(ax, ay, bx, by, tint * 0.75);
+      this.strokeFlyover(ax, ay, bx, by, tint * 0.75);
       if (!g.ok) { ctx.strokeStyle = 'rgba(226,59,46,.7)'; ctx.lineWidth = 0.12; line(ctx, ax, ay, bx, by); }
     } else if (g.kind === 'span') {
       const [ax, ay] = xy(g.span.a);
@@ -738,11 +755,8 @@ export class Renderer {
         ctx.beginPath();
         ctx.arc(f.x, f.y, f.size * (0.6 + out * 0.9), 0, TAU);
         ctx.stroke();
-      } else if (f.kind === 'pin') {
-        ctx.fillStyle = '#fff';
-        disc(ctx, f.x, f.y - out * 0.9, 0.16);
-        ctx.fillStyle = f.color;
-        disc(ctx, f.x, f.y - out * 0.9, 0.085);
+      } else if (f.kind === 'parcel') {
+        box(ctx, f.x, f.y - out * 0.9, 0.3);
       } else if (f.kind === 'puff') {
         ctx.fillStyle = f.color;
         for (let i = 0; i < 5; i++) {
@@ -862,6 +876,15 @@ function disc(ctx, x, y, r) {
   ctx.beginPath();
   ctx.arc(x, y, r, 0, TAU);
   ctx.fill();
+}
+
+// A parcel: a box with a short strip of tape. The tape stops halfway and never
+// takes the roof's colour, so one box cannot be misread as two.
+function box(ctx, x, y, size, hot = false) {
+  ctx.fillStyle = hot ? '#1d2230' : '#fff';
+  fillRound(ctx, x - size / 2, y - size / 2, size, size, size * 0.2);
+  ctx.fillStyle = hot ? '#ff6257' : '#b9783a';
+  ctx.fillRect(x - size * 0.13, y - size / 2, size * 0.26, size * 0.5);
 }
 
 function dot(path, x, y, r) {

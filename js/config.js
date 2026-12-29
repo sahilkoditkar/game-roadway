@@ -24,7 +24,7 @@ export const CAR_GAP = 0.08;
 export const RING_R = 0.36;
 
 export const SPEED = 2.3;
-export const MOTORWAY_SPEED = 5.2;
+export const FLYOVER_SPEED = 5.2;
 export const ACCEL = 5;
 export const BRAKE = 7;
 
@@ -34,7 +34,7 @@ export const DAYS = ['MON', 'TUE', 'WED', 'THU', 'FRI', 'SAT', 'SUN'];
 
 export const CARS_PER_HOUSE = 2;
 export const LOT_SLOTS = 4;
-export const PIN_CAP = 6; // more waiting than this starts the closure timer
+export const PARCEL_CAP = 6; // more waiting than this starts the closure timer
 export const OVERFLOW_TIME = 48;
 export const DRAIN_TIME = 24;
 
@@ -51,7 +51,7 @@ export const ITEMS = {
   road: { label: 'Roads', one: 'road tile', many: 'road tiles' },
   bridge: { label: 'Bridges', one: 'bridge', many: 'bridges' },
   tunnel: { label: 'Tunnels', one: 'tunnel', many: 'tunnels' },
-  motorway: { label: 'Motorway', one: 'motorway', many: 'motorways' },
+  flyover: { label: 'Flyovers', one: 'flyover', many: 'flyovers' },
   roundabout: { label: 'Roundabout', one: 'roundabout', many: 'roundabouts' },
   light: { label: 'Signals', one: 'traffic signal', many: 'traffic signals' },
 };

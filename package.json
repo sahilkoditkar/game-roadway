@@ -3,7 +3,7 @@
   "version": "1.0.0",
   "private": true,
   "type": "module",
-  "description": "A browser game about drawing roads for a growing city.",
+  "description": "A browser game about getting parcels home through traffic.",
   "scripts": {
     "start": "python3 -m http.server 8080",
     "test": "node --test"

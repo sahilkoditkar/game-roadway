@@ -90,7 +90,7 @@ function advance(dt) {
 
 function onDemoEvent(type, data) {
   if (type === 'week') sim.applyReward(data.rewards[0]);
-  if (type === 'score') renderer.addFx('pin', data.dest.cx, data.dest.cy, { color: COLORS[data.dest.color].main });
+  if (type === 'score') renderer.addFx('parcel', data.dest.cx, data.dest.cy);
 }
 
 function onEvent(type, data) {
@@ -99,7 +99,7 @@ function onEvent(type, data) {
     renderer.addFx('ring', data.x, data.y, { size: data.size, color: COLORS[data.color].main });
     sound.play('spawn', data.color);
   } else if (type === 'score') {
-    renderer.addFx('pin', data.dest.cx, data.dest.cy, { color: COLORS[data.dest.color].main });
+    renderer.addFx('parcel', data.dest.cx, data.dest.cy);
     sound.play('score', data.dest.color);
   } else if (type === 'erase') {
     renderer.addFx('puff', ...at(data.cell), { color: 'rgba(90,98,116,.8)' });
@@ -109,8 +109,8 @@ function onEvent(type, data) {
     sound.play('item');
   } else if (type === 'warn') {
     sound.play('warn');
-    if (!save.learned || sim.week < 3) toast('Too many pins waiting. Get more cars there before the ring fills.');
-  } else if (type === 'pin') sound.play('pin', data.dest.color);
+    if (!save.learned || sim.week < 3) toast('Parcels are piling up. Get more cars to that depot before the ring fills.');
+  } else if (type === 'parcel') sound.play('parcel', data.dest.color);
   else if (type === 'build') sound.play('build');
   else if (type === 'week') offerWeek(data);
   else if (type === 'over') endRun(data.dest);
@@ -128,7 +128,7 @@ function endRun(dest) {
   renderer.view = { zoom: 1, dx: 0, dy: 0 };
   renderer.focus = { x: dest.cx, y: dest.cy };
   $('tip').hidden = true;
-  $('overWhy').textContent = `The ${COLORS[dest.color].name} building had ${dest.pins} pins waiting for too long.`;
+  $('overWhy').textContent = `The ${COLORS[dest.color].name} depot had ${dest.parcels} parcels waiting for too long.`;
   $('overScore').textContent = sim.score;
   $('overWeek').textContent = sim.week;
   $('overBest').textContent = save.best[id];
@@ -175,7 +175,7 @@ function buildMapList() {
 const REWARD_NOTES = {
   bridge: 'Drag a road straight across water to use one.',
   tunnel: 'Drag a road straight across rock to use one.',
-  motorway: 'A fast link that passes over everything between its two ends.',
+  flyover: 'A fast raised road that passes over everything between its two ends.',
   roundabout: 'Drop one on a busy junction so cars merge instead of stopping.',
   light: 'Lets a crossroads release cars in batches.',
 };
@@ -229,10 +229,10 @@ function applySettings() {
 
 // ---- toolbar and readouts ----------------------------------------------------------------
 
-const TOOL_KEYS = { e: 'erase', m: 'motorway', r: 'roundabout', t: 'light' };
+const TOOL_KEYS = { e: 'erase', f: 'flyover', r: 'roundabout', t: 'light' };
 
 function buildTools() {
-  const kinds = ['road', 'bridge', 'tunnel', 'motorway', 'roundabout', 'light']
+  const kinds = ['road', 'bridge', 'tunnel', 'flyover', 'roundabout', 'light']
     .filter((k) => k === 'road' || sim.map.items.includes(k) || sim.inv[k] > 0);
   $('tools').replaceChildren(...[...kinds, 'erase'].map((kind) => {
     const b = el('button', { className: 'tool', type: 'button' }, `${ICONS[kind]}<span>${kind === 'erase' ? 'Erase' : ITEMS[kind].label}</span>${kind === 'erase' ? '' : '<b></b>'}`);
@@ -256,7 +256,7 @@ function pickTool(kind) {
     return;
   }
   input.setTool(kind);
-  if (kind === 'motorway') toast('Drag from one end of the motorway to the other');
+  if (kind === 'flyover') toast('Drag from one end of the flyover to the other');
   else if (kind === 'roundabout') toast('Tap a junction. Tap it again later to take it back.');
   else if (kind === 'light') toast('Tap a junction. Tap it again later to take them back.');
   else if (kind === 'erase') toast('Drag over roads to take them back');
@@ -314,9 +314,9 @@ function teach(dt) {
   lesson.since += dt;
   const linked = sim.houses.find((h) => sim.dests.some((d) => d.color === h.color && Number.isFinite(sim.net.field(d.entry)[h.cell])));
   const steps = [
-    { text: () => `Drag from a ${COLORS[sim.houses[0].color].name} house to the matching building's driveway`, done: () => linked },
-    { text: () => 'Cars leave home on their own when a pin is waiting', done: () => sim.score > 0 },
-    { text: () => 'Connect every new house to its own colour. Roads can be shared.', done: () => sim.dests.length > 1 && lesson.since > 7 },
+    { text: () => `Drag from a ${COLORS[sim.houses[0].color].name} house to the ${COLORS[sim.houses[0].color].name} depot's driveway`, done: () => linked },
+    { text: () => 'Cars set off on their own when a parcel is waiting', done: () => sim.score > 0 },
+    { text: () => 'Connect every new house to a depot of its colour. Roads can be shared.', done: () => sim.dests.length > 1 && lesson.since > 7 },
     { text: () => (matchMedia('(pointer: coarse)').matches ? 'Use the eraser to take roads back and reuse the tiles' : 'Right-drag to take roads back and reuse the tiles'), done: () => lesson.since > 9 },
   ];
   if (!sim.houses.length) return null;
@@ -357,7 +357,7 @@ function setInsets() {
 }
 
 $('btnMenu').innerHTML = ICONS.menu;
-$('pinIcon').innerHTML = ICONS.pin;
+$('parcelIcon').innerHTML = ICONS.parcel;
 $('btnFit').innerHTML = ICONS.fit;
 document.querySelectorAll('[data-speed]').forEach((b, i) => {
   b.innerHTML = [ICONS.pause, ICONS.play, ICONS.fast][i];

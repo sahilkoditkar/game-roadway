@@ -60,20 +60,20 @@ test('a bridge spans the river, costs one item and is refunded', () => {
   assert.deepEqual(totals(sim), before);
 });
 
-test('motorways, roundabouts and signals are placed and refunded', () => {
+test('flyovers, roundabouts and signals are placed and refunded', () => {
   const sim = emptySim();
-  Object.assign(sim.inv, { motorway: 1, roundabout: 2, light: 1 });
+  Object.assign(sim.inv, { flyover: 1, roundabout: 2, light: 1 });
   const before = totals(sim);
   const [a, b] = [at(sim, 12, 8), at(sim, 20, 12)];
-  assert.equal(sim.buildMotorway(a, at(sim, 13, 8)).why, 'blocked', 'too short');
-  assert.equal(sim.buildMotorway(a, b).ok, true);
-  assert.equal(sim.buildMotorway(b, a).why, 'motorway');
+  assert.equal(sim.buildFlyover(a, at(sim, 13, 8)).why, 'blocked', 'too short');
+  assert.equal(sim.buildFlyover(a, b).ok, true);
+  assert.equal(sim.buildFlyover(b, a).why, 'flyover');
   assert.equal(sim.toggleControl(a, 'roundabout').ok, true);
   draw(sim, [[12, 8], [13, 8]]);
   assert.equal(sim.toggleControl(at(sim, 13, 8), 'roundabout').why, 'blocked', 'roundabouts need space');
   assert.equal(sim.toggleControl(b, 'light').ok, true);
   assert.deepEqual(totals(sim), before);
-  assert.equal(sim.eraseMotorwayNear(16, 10), true);
+  assert.equal(sim.eraseFlyoverNear(16, 10), true);
   sim.erase(a);
   sim.erase(b);
   sim.step(1 / 60);
@@ -105,4 +105,28 @@ test('no map lets a road slip diagonally between two water or rock cells', () =>
       assert.ok(kinds.has(LAND) && (kinds.has(WATER) || kinds.has(ROCK)));
     }
   }
+});
+
+test('new houses and buildings keep out from under flyovers while there is room', () => {
+  const sim = emptySim();
+  sim.inv.flyover = 2;
+  const { x0, y0, x1, y1 } = sim.rect;
+  const middle = Math.round((y0 + y1) / 2);
+  assert.equal(sim.buildFlyover(at(sim, x0 + 1, middle), at(sim, x1 - 1, middle)).ok, true);
+  assert.equal(sim.spawner.spawnDest(), true);
+  for (let i = 0; i < 12; i++) assert.equal(sim.spawner.spawnHouse(sim.dests[0].color), true);
+  const covered = sim.build.flatMap((b, c) => (b && Math.floor(c / sim.w) === middle ? [c] : []));
+  assert.deepEqual(covered, []);
+});
+
+test('a spot under a flyover is still used when nothing else is free', () => {
+  const sim = emptySim();
+  sim.inv.flyover = 1;
+  sim.addDest(sim.spawner.planDest(sim.rect.x0 + 1, sim.rect.y0 + 1, 0, 0), 0);
+  const y = sim.rect.y1 - 2;
+  assert.equal(sim.buildFlyover(at(sim, sim.rect.x0 + 1, y), at(sim, sim.rect.x1 - 1, y)).ok, true);
+  const free = sim.spawner.isFree.bind(sim.spawner);
+  sim.spawner.isFree = (cell) => Math.floor(cell / sim.w) === y && free(cell);
+  assert.equal(sim.spawner.spawnHouse(0), true);
+  assert.equal(sim.houses[0].y, y);
 });
