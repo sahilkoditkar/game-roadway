@@ -449,6 +449,7 @@ buildSwitches();
 applySettings();
 showMenu();
 requestAnimationFrame(frame);
+window.Scores?.addPast?.('roadway', save.best);
 
 // Handle for poking at a running city from the browser console.
 window.roadway = { get sim() { return sim; }, renderer, input };
