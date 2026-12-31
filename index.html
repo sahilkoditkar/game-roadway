@@ -79,11 +79,16 @@
     <p id="overWhy"></p>
     <div class="result"><div><b id="overScore">0</b><span>parcels</span></div><div><b id="overWeek">1</b><span>week reached</span></div><div><b id="overBest">0</b><span id="overBestLabel">best here</span></div></div>
     <button id="btnAgain" class="plate dark">Try again</button>
-    <button id="btnOverMenu" class="plate dark quiet">Choose another map</button>
+    <div class="pair">
+      <button id="btnBoard" class="plate dark quiet" hidden>Leaderboard</button>
+      <button id="btnOverMenu" class="plate dark quiet">Choose another map</button>
+    </div>
   </div>
 </section>
 
 <noscript>Roadway needs JavaScript to run.</noscript>
+<!-- The leaderboard shared by every game on sahilkoditkar.github.io. Without it the game plays on as normal. -->
+<script src="/games/scores.js" defer></script>
 <script type="module" src="js/main.js"></script>
 </body>
 </html>

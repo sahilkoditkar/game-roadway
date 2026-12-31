@@ -205,6 +205,7 @@ body[data-screen="over"] #over { display: flex; }
 
 #over .card { margin: auto auto 0; }
 body[data-screen="over"] #tools { visibility: hidden; }
+#over .pair { display: grid; gap: 11px; }
 #over p { font-size: 17px; font-weight: 600; line-height: 1.35; }
 .result { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; margin: 6px 0 8px; }
 .result div { display: grid; }
@@ -256,6 +257,8 @@ body[data-screen="over"] #tools { visibility: hidden; }
 }
 @media (max-height: 559px) {
   #over .card { margin: auto 0 auto auto; width: min(380px, 48vw); padding: 22px 24px 18px; gap: 8px; }
+  #over .pair { grid-auto-flow: column; grid-auto-columns: 1fr; gap: 8px; }
+  #over .pair .plate { padding: 10px 6px 8px; font-size: 16px; }
   #over .result b { font-size: 30px; }
   #over .result span { font-size: 12px; }
 }

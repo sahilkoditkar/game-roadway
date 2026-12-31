@@ -118,6 +118,16 @@ function onEvent(type, data) {
   else if (type === 'over') endRun(data.dest);
 }
 
+// The leaderboard is optional: window.Scores is missing when the game runs anywhere else.
+async function sendScore() {
+  const run = sim;
+  $('btnBoard').hidden = !window.Scores?.ready;
+  $('btnBoard').textContent = 'Leaderboard';
+  if (!window.Scores?.ready || !run.score) return;
+  const result = await window.Scores.submit('roadway', run.score, run.map.id);
+  if (result.ok && sim === run) $('btnBoard').textContent = `Leaderboard: #${result.rank}`;
+}
+
 function endRun(dest) {
   sound.play('over');
   input.cancel();
@@ -135,6 +145,7 @@ function endRun(dest) {
   $('overWeek').textContent = sim.week;
   $('overBest').textContent = save.best[id];
   $('overBestLabel').textContent = record ? 'new best here' : 'best here';
+  sendScore();
   setTimeout(() => { if (sim.over && screen === 'play') { show('over'); $('btnAgain').focus(); } }, 1300);
 }
 
@@ -384,6 +395,7 @@ $('btnResume').addEventListener('click', () => show('play'));
 $('btnRestart').addEventListener('click', () => start(sim.map.id));
 $('btnQuit').addEventListener('click', showMenu);
 $('btnAgain').addEventListener('click', () => start(sim.map.id));
+$('btnBoard').addEventListener('click', () => window.Scores.open('roadway', sim.map.id));
 $('btnOverMenu').addEventListener('click', showMenu);
 
 window.addEventListener('pointerdown', () => sound.unlock(), { capture: true });
