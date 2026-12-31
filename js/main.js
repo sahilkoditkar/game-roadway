@@ -241,7 +241,7 @@ function applySettings() {
   sound.muted = !save.sound;
   renderer.night = save.night;
   renderer.symbols = save.symbols;
-  for (const b of document.querySelectorAll('.switch')) b.setAttribute('aria-checked', String(Boolean(save[b.dataset.key])));
+  for (const b of document.querySelectorAll('.switch[data-key]')) b.setAttribute('aria-checked', String(Boolean(save[b.dataset.key])));
 }
 
 // ---- toolbar and readouts ----------------------------------------------------------------
@@ -446,6 +446,11 @@ function frame(now) {
 }
 
 buildSwitches();
+if (window.Scores?.ready) {
+  const board = el('button', { className: 'switch board', type: 'button', textContent: 'Leaderboard' });
+  board.addEventListener('click', () => window.Scores.open('roadway', MAPS[0].id));
+  document.querySelector('#menu .switches').prepend(board);
+}
 applySettings();
 showMenu();
 requestAnimationFrame(frame);
